@@ -58,7 +58,7 @@ This can reduce idle spin-downs, but it does **not** guarantee 24/7 availability
 
 ## VPS panel API compatibility
 
-The bot calls the configured panel endpoint with a POST JSON request containing `username`, `password`, `ram`, `disk`, `cpu`, and `days`. The endpoint must support this request format and return JSON with `status: success` plus the VPS fields. If your existing panel only accepts GET query parameters, its API contract must be confirmed and the request method adjusted to match it; do not assume a successful deploy means VPS creation is working.
+The bot preserves the supplied script's existing GET API contract: it sends `username`, `password`, `ram`, `disk`, `cpu`, and `days` as query parameters. The panel must return JSON with `status: success` plus the VPS fields. The health endpoint verifies the bot token and database; it cannot prove the external panel is successfully processing requests.
 
 ## Local run
 
