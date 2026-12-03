@@ -1,81 +1,99 @@
 # VPS Telegram Bot
 
-Telegram VPS account bot based on the supplied Python script, packaged for Render Free.
+A Telegram bot for user registration, referrals, support, admin moderation, and **admin-reviewed VPS requests**.
+
+## Important: VPS creation mode
+
+The old third-party panel endpoint from the supplied script is not verified and is no longer called. The bot does **not** automatically create cloud servers.
+
+The current workflow is:
+1. A user submits a VPS request from **Request VPS**.
+2. An admin reviews it with \`/requests\`.
+3. The admin can approve or reject the request.
+4. If a server has been arranged separately, the admin records its server ID and HTTPS login page with \`/assign\`.
+5. The user sees the request and assigned server metadata in **My VPS**.
+
+This project does not collect or store VPS passwords, provider API keys, or other account secrets. The bot cannot verify that a manually entered server ID actually exists; admins must verify server details with the hosting provider. No cloud resources are provisioned by Render.
 
 ## Features
 
-- `/start` registration and referral links
-- Create VPS through the configured panel API
-- My VPS, profile, referrals and leaderboard menus
+- \`/start\` registration and referral links
+- VPS request submission and status tracking
+- My VPS, profile, referrals, and leaderboard menus
 - Force-join checks for configured channels/groups
-- Admin commands: `/stats`, `/users`, `/referrals`, `/broadcast`, `/ban`, `/unban`, `/create`, `/lock`, `/unlock`
-- Flask `/` and `/health` endpoints for Render and UptimeRobot
-- SQLAlchemy storage with PostgreSQL support; SQLite is only a local fallback
-- Secrets and settings are read from environment variables
+- Admin commands: \`/stats\`, \`/users\`, \`/referrals\`, \`/requests\`, \`/approve\`, \`/reject\`, \`/assign\`, \`/broadcast\`, \`/ban\`, \`/unban\`, \`/create\`, \`/lock\`, \`/unlock\`
+- Flask \`/\` and \`/health\` endpoints
+- SQLAlchemy storage with PostgreSQL support; SQLite is a local fallback
+- Startup cleanup removes legacy password fields from existing user records
 
-## Important security step
+## Security
 
-The previously supplied Python file contained a Telegram bot token in plain text. Treat that token as compromised: revoke it in BotFather and create a new token. Never put the replacement token in source code or GitHub. Set it only in Render's Environment settings.
+The earlier supplied Python file contained a Telegram bot token in plain text. Treat it as compromised: revoke it through BotFather and have an account owner/guardian manage the replacement token. Never put bot tokens or database passwords in source code or GitHub.
 
-## Deploy on Render Free
+The previous version also stored VPS passwords in the database and displayed them in Telegram. This version removes legacy password fields at startup and no longer asks users for VPS passwords. If a password was exposed in Telegram messages or logs, change it directly with the hosting provider.
 
-1. Push this repository to GitHub (already connected if you create the Render service from this repo).
-2. In Render, choose **New → Blueprint** and select this repository. Render reads `render.yaml`.
-3. Set `BOT_TOKEN` to the newly generated token.
-4. Set `BOT_USERNAME` to the bot username without `@`.
-5. Set `DATABASE_URL` to a durable external PostgreSQL connection string. Do not rely on the local SQLite fallback on Render: the free service filesystem is ephemeral.
-6. Set `ADMIN_IDS`, `PANEL_URL`, and optional group/support/force-join variables.
-7. Deploy and open `https://YOUR-SERVICE.onrender.com/health`. A healthy response has `status: ok`.
+## Render deployment
 
-### Force join configuration
+1. Create a Render Web Service from this repository, or use the Blueprint from \`render.yaml\`.
+2. Set \`BOT_TOKEN\` in Render Environment.
+3. Set \`ADMIN_IDS\` to the numeric Telegram user ID(s) allowed to administer the bot.
+4. Set \`BOT_USERNAME\` to the bot username without \`@\`.
+5. Set \`DATABASE_URL\` to a durable PostgreSQL connection string.
+6. Optionally configure group/support/force-join variables.
+7. Deploy and open \`https://YOUR-SERVICE.onrender.com/health\`.
 
-`FORCE_JOIN_CHANNEL_IDS` and `FORCE_JOIN_GROUP_IDS` must contain numeric Telegram chat IDs (usually `-100...`), not invite URLs. Add the bot as an administrator to each required channel/group so Telegram allows it to check membership. Put the corresponding public or invite URLs in `FORCE_JOIN_LINKS`, comma-separated. If no membership IDs are configured, force join is disabled.
+A healthy response reports \`status: ok\`, bot configuration, admin configuration, and database connectivity. It does not test a hosting provider or confirm that a VPS exists.
 
-### UptimeRobot
-
-1. Create an HTTP(s) monitor.
-2. Set the URL to `https://YOUR-SERVICE.onrender.com/health`.
-3. Use the free plan's default 5-minute check interval.
-
-This can reduce idle spin-downs, but it does **not** guarantee 24/7 availability. Render Free services can still restart and may cold-start. UptimeRobot is monitoring/periodic traffic, not an uptime guarantee.
-
-## Environment variables
+### Environment variables
 
 | Variable | Required | Purpose |
 |---|---:|---|
-| `BOT_TOKEN` | Yes | Telegram bot token (secret) |
-| `ADMIN_IDS` | Yes | Comma-separated Telegram admin user IDs |
-| `PANEL_URL` | Yes | Existing VPS panel API endpoint |
-| `DATABASE_URL` | Strongly recommended | Durable PostgreSQL database URL |
-| `BOT_USERNAME` | Recommended | Bot username used in referral links |
-| `GROUP_ID` | No | Group for VPS creation notifications |
-| `SUPPORT_URL` | No | Support contact URL |
-| `FORCE_JOIN_CHANNEL_IDS` | No | Numeric channel IDs to verify |
-| `FORCE_JOIN_GROUP_IDS` | No | Numeric group IDs to verify |
-| `FORCE_JOIN_LINKS` | No | Join links shown to users |
-| `REFERRALS_REQUIRED` | No | Referrals needed for normal users (default 10) |
-| `VPS_RAM`, `VPS_DISK`, `VPS_CPU`, `VPS_DAYS` | No | VPS resource defaults |
+| \`BOT_TOKEN\` | Yes | Telegram bot token; secret |
+| \`ADMIN_IDS\` | Yes | Comma-separated numeric Telegram admin IDs |
+| \`DATABASE_URL\` | Recommended | Durable PostgreSQL URL |
+| \`BOT_USERNAME\` | Recommended | Username used for referral links |
+| \`GROUP_ID\` | No | Group receiving new request notifications |
+| \`SUPPORT_URL\` | No | Support contact URL |
+| \`FORCE_JOIN_CHANNEL_IDS\` | No | Numeric channel IDs to verify |
+| \`FORCE_JOIN_GROUP_IDS\` | No | Numeric group IDs to verify |
+| \`FORCE_JOIN_LINKS\` | No | Invite/public links shown on join screen |
+| \`REFERRALS_REQUIRED\` | No | Referrals required to submit a request (default 10) |
+| \`PORT\` | No | HTTP port; supplied by Render |
 
-## VPS panel API compatibility
+### Admin commands
 
-The bot preserves the supplied script's existing GET API contract: it sends `username`, `password`, `ram`, `disk`, `cpu`, and `days` as query parameters. The panel must return JSON with `status: success` plus the VPS fields. The health endpoint verifies the bot token and database; it cannot prove the external panel is successfully processing requests.
+- \`/requests\` — list pending requests
+- \`/approve USER_ID REQUEST_ID\` — mark a request approved for manual handling; this does not create a server
+- \`/reject USER_ID REQUEST_ID [reason]\` — reject a request
+- \`/assign USER_ID REQUEST_ID SERVER_ID HTTPS_LOGIN_URL [validity]\` — record manually arranged server metadata; no password is accepted or stored
+- \`/create USER_ID\` — create a pending request for a user
+- \`/stats\`, \`/users\`, \`/referrals\`, \`/broadcast\`, \`/ban\`, \`/unban\`, \`/lock\`, \`/unlock\`
+
+Example command format (replace the placeholders with real values):
+\`\`\`
+/approve 123456789 ABCD1234
+/assign 123456789 ABCD1234 srv-001 https://provider.example.com/login 30 days
+\`\`\`
+
+### Force join
+
+\`FORCE_JOIN_CHANNEL_IDS\` and \`FORCE_JOIN_GROUP_IDS\` must contain numeric Telegram chat IDs, not invite URLs. Add the bot with the required permissions to each channel/group so Telegram can check membership. Put the corresponding invite/public URLs in \`FORCE_JOIN_LINKS\`, comma-separated. If no membership IDs are configured, force join is disabled.
+
+### Uptime monitoring
+
+Create an HTTP monitor for \`https://YOUR-SERVICE.onrender.com/health\`. Monitoring pings do not guarantee 24/7 uptime.
 
 ## Local run
 
-```bash
+\`\`\`bash
 python -m venv .venv
-# Windows: .venv\\Scripts\\activate
+# Windows: .venv\Scripts\activate
 # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-# Set environment variables from .env.example, then:
+# Set environment variables, then:
 python main.py
-```
+\`\`\`
 
-The HTTP health endpoint listens on `PORT` (default `10000`).
+## Hosting limitations
 
-## Known free-tier limits
-
-- Render Free web services can spin down after 15 minutes without inbound traffic and may take time to wake.
-- Render Free has no persistent disk. Local SQLite data can be lost on restart, redeploy or spin-down.
-- Use an external durable PostgreSQL database and keep a backup plan for user/VPS records.
-- A Render Free deployment is suitable for testing/hobby use, not guaranteed production uptime.
+Render hosts the bot application; it does not provide the VPS resources requested by users. Use a legitimate hosting provider's normal account and manual provisioning process separately. Render Free services may sleep/restart, and their local filesystem is ephemeral; use durable PostgreSQL for user/request records. This setup is suitable for testing and hobby use, not guaranteed production uptime.

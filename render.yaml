@@ -12,15 +12,13 @@ services:
       - key: BOT_TOKEN
         sync: false
       - key: ADMIN_IDS
-        value: "8013787720"
-      - key: PANEL_URL
-        value: https://hosting-server-2-qjza.onrender.com/
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: BOT_USERNAME
         sync: false
       - key: GROUP_ID
-        value: "-1004471999174"
+        sync: false
       - key: SUPPORT_URL
         value: https://t.me/PAINELxPROOF
       - key: FORCE_JOIN_CHANNEL_IDS
