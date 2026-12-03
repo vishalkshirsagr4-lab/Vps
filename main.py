@@ -229,6 +229,29 @@ if bot:
         if not check_force_join(uid):
             send_force_join(message.chat.id)
             return
+
+        # Create/complete the user record before processing a referral.
+        user = get_user(uid)
+        if not user:
+            user = {
+                "user_id": uid,
+                "joined": datetime.now(timezone.utc).isoformat(),
+                "referrals": 0,
+                "referral_list": [],
+                "vps_list": [],
+                "state": {},
+                "banned": False,
+            }
+        user.setdefault("joined", datetime.now(timezone.utc).isoformat())
+        user.setdefault("referrals", 0)
+        user.setdefault("referral_list", [])
+        user.setdefault("vps_list", [])
+        user.setdefault("state", {})
+        user.setdefault("banned", False)
+        user["name"] = message.from_user.first_name or "User"
+        user["username"] = message.from_user.username or ""
+        set_user(uid, user)
+
         args = message.text.split(maxsplit=1)
         if len(args) > 1 and args[1].startswith("ref_"):
             referrer = args[1][4:]
@@ -236,34 +259,19 @@ if bot:
                 try:
                     bot.send_message(int(referrer), f"🎉 New referral joined! Total referrals: {get_user(referrer).get('referrals', 0)}")
                 except Exception:
-                    pass
-        user = get_user(uid)
-        if not user:
-            set_user(uid, {
-                "user_id": uid,
-                "name": message.from_user.first_name or "User",
-                "username": message.from_user.username or "",
-                "joined": datetime.now(timezone.utc).isoformat(),
-                "referrals": 0,
-                "referral_list": [],
-                "vps_list": [],
-                "state": {},
-                "banned": False,
-            })
-        else:
-            user.update({"name": message.from_user.first_name or "User", "username": message.from_user.username or ""})
-            set_user(uid, user)
+                    log.exception("Could not notify referrer")
+
         bot.send_message(
             message.chat.id,
-            f"🤖 Welcome to ASD HOSTING BOT, {message.from_user.first_name or 'there'}!\n\n"
-            f"Create your free VPS and invite friends.\n\n🔗 Your referral link:\n{get_referral_link(uid)}",
+            f"🤖 Welcome to ASD HOSTING BOT, {message.from_user.first_name or 'there'}!\\n\\n"
+            f"Create your free VPS and invite friends.\\n\\n🔗 Your referral link:\\n{get_referral_link(uid)}",
             reply_markup=main_keyboard(uid),
         )
 
     @bot.callback_query_handler(func=lambda call: call.data == "verify_join")
     def verify_join(call):
-        bot.answer_callback_query(call.id)
         if check_force_join(call.from_user.id):
+            bot.answer_callback_query(call.id, "Verification successful.")
             bot.delete_message(call.message.chat.id, call.message.message_id)
             bot.send_message(call.message.chat.id, "✅ Verification successful. Send /start to open the menu.")
         else:
