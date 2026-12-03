@@ -4,7 +4,6 @@ import os
 import threading
 import time
 from datetime import datetime, timezone
-from urllib.parse import urlparse
 
 import requests
 from flask import Flask, jsonify
@@ -199,7 +198,7 @@ def create_vps_api(username, password):
         "days": os.getenv("VPS_DAYS", "5"),
     }
     try:
-        response = requests.post(PANEL_URL, json=params, timeout=35)
+        response = requests.get(PANEL_URL, params=params, timeout=35)
         response.raise_for_status()
         data = response.json()
         return data if isinstance(data, dict) else {"status": "error", "message": "Unexpected API response"}
@@ -517,12 +516,21 @@ def home():
 
 @app.get("/health")
 def health():
+    try:
+        with SessionLocal() as session:
+            session.execute(select(UserRecord.user_id).limit(1))
+        db_status = "connected"
+    except Exception:
+        log.exception("Health check database query failed")
+        db_status = "error"
+    configured = bool(BOT_TOKEN and bot)
+    healthy = configured and db_status == "connected"
     return jsonify({
-        "status": "ok",
-        "bot_configured": bool(BOT_TOKEN),
-        "database": "connected",
+        "status": "ok" if healthy else "degraded",
+        "bot_configured": configured,
+        "database": db_status,
         "mode": "polling",
-    }), 200
+    }), 200 if healthy else 503
 
 def start_bot():
     global bot_started
