@@ -20,7 +20,7 @@ services:
       - key: BOT_USERNAME
         sync: false
       - key: GROUP_ID
-        sync: false
+        value: "-1004471999174"
       - key: SUPPORT_URL
         value: https://t.me/PAINELxPROOF
       - key: FORCE_JOIN_CHANNEL_IDS
