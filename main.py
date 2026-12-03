@@ -18,7 +18,7 @@ from telebot import types
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 PANEL_URL = os.getenv("PANEL_URL", "https://hosting-server-2-qjza.onrender.com/").strip()
 ADMIN_IDS = {x.strip() for x in os.getenv("ADMIN_IDS", "8013787720").split(",") if x.strip()}
-GROUP_ID = os.getenv("GROUP_ID", "").strip()
+GROUP_ID = os.getenv("GROUP_ID", "-1004471999174").strip()
 BOT_USERNAME = os.getenv("BOT_USERNAME", "").strip().lstrip("@")
 SUPPORT_URL = os.getenv("SUPPORT_URL", "https://t.me/PAINELxPROOF").strip()
 REFERRALS_REQUIRED = int(os.getenv("REFERRALS_REQUIRED", "10"))
@@ -122,7 +122,9 @@ def add_referral(referrer_id, new_user_id):
     with db_lock, SessionLocal.begin() as session:
         ref_row = session.get(UserRecord, referrer_id)
         new_row = session.get(UserRecord, new_user_id)
-        ref_data = json.loads(ref_row.data or "{}") if ref_row else {}
+        if ref_row is None:
+            return False
+        ref_data = json.loads(ref_row.data or "{}")
         new_data = json.loads(new_row.data or "{}") if new_row else {}
         if new_data.get("referred_by") or new_user_id in ref_data.get("referral_list", []):
             return False
