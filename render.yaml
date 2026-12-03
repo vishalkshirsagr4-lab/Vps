@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: vps-telegram-bot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT main:app
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: BOT_TOKEN
+        sync: false
+      - key: ADMIN_IDS
+        value: "8013787720"
+      - key: PANEL_URL
+        value: https://hosting-server-2-qjza.onrender.com/
+      - key: DATABASE_URL
+        sync: false
+      - key: BOT_USERNAME
+        sync: false
+      - key: GROUP_ID
+        sync: false
+      - key: SUPPORT_URL
+        value: https://t.me/PAINELxPROOF
+      - key: FORCE_JOIN_CHANNEL_IDS
+        sync: false
+      - key: FORCE_JOIN_GROUP_IDS
+        sync: false
+      - key: FORCE_JOIN_LINKS
+        sync: false
+      - key: REFERRALS_REQUIRED
+        value: "10"
