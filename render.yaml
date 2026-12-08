@@ -11,6 +11,8 @@ services:
         value: 3.12.8
       - key: BOT_TOKEN
         sync: false
+      - key: MANAGER_API_KEY
+        sync: false
       - key: ADMIN_IDS
         sync: false
       - key: DATABASE_URL

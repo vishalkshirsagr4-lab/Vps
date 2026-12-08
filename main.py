@@ -7,6 +7,11 @@ import uuid
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
+from dotenv import load_dotenv
+
+# Load local .env values before reading application configuration.
+load_dotenv()
+
 from flask import Flask, jsonify
 from sqlalchemy import String, Text, create_engine, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
@@ -747,6 +752,10 @@ else:
 # HTTP health service
 # ---------------------------------------------------------------------------
 app = Flask(__name__)
+
+# Hosting control-plane routes (does not execute customer code).
+from hosting_api import register_hosting_routes
+register_hosting_routes(app)
 
 
 @app.get("/")

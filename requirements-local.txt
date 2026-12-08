@@ -1,0 +1,6 @@
+# Lightweight dependencies for local development on Termux/Android.
+# Uses SQLite; PostgreSQL driver and Gunicorn are not needed locally.
+pyTelegramBotAPI>=4.15,<5
+Flask>=3.0,<4
+SQLAlchemy>=2.0,<2.1
+python-dotenv>=1.0,<2

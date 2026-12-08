@@ -97,3 +97,34 @@ python main.py
 ## Hosting limitations
 
 Render hosts the bot application; it does not provide the VPS resources requested by users. Use a legitimate hosting provider's normal account and manual provisioning process separately. Render Free services may sleep/restart, and their local filesystem is ephemeral; use durable PostgreSQL for user/request records. This setup is suitable for testing and hobby use, not guaranteed production uptime.
+
+
+## Hosting control plane (Phase 1)
+
+The private control-plane API is available under `/api/v1`. It provides worker registration,
+worker heartbeats, a deployment-job queue, and deployment metadata. It does **not** execute
+customer code. A hardened worker runtime, upload validation, isolation, and resource enforcement
+must be installed before enabling customer deployments.
+
+Set `MANAGER_API_KEY` to a long random secret (at least 32 characters) in the hosting
+environment. Never commit the real value. Manager endpoints require
+`Authorization: Bearer YOUR_MANAGER_API_KEY`. Worker registration returns a one-time
+worker token; store it as a secret on that worker. Worker endpoints require
+`Authorization: Bearer WORKER_TOKEN`.
+
+### Control-plane endpoints
+
+- `GET /api/v1/manager/overview` — worker, deployment and queued-job counts (manager key).
+- `POST /api/v1/workers/register` — register a worker (manager key). JSON: `name`,
+  `runtimes` (python/node), `cpu_limit`, `memory_mb`.
+- `POST /api/v1/workers/heartbeat` — worker liveness update (worker token).
+- `GET /api/v1/worker/jobs` — claim the next queued job for that worker (worker token).
+- `POST /api/v1/worker/jobs/JOB_ID/result` — report job completion/failure (worker token).
+- `POST /api/v1/deployments` — queue deployment metadata for an online compatible worker
+  (manager key). JSON: `owner_id`, `name`, `runtime`, `source_type`, `source_ref`.
+- `GET /api/v1/deployments` — list deployments; optional `owner_id` filter (manager key).
+
+Only HTTPS GitHub repository URLs are accepted as GitHub sources. Telegram file references
+are stored as metadata. The current API queues metadata only: do not treat a queued job as a
+running bot. Worker execution will be added only with per-customer isolation, strict CPU/RAM
+limits, filesystem boundaries, and safe network policy.
