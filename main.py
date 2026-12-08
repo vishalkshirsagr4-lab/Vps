@@ -748,6 +748,10 @@ else:
 # ---------------------------------------------------------------------------
 app = Flask(__name__)
 
+# Hosting control-plane routes (does not execute customer code).
+from hosting_api import register_hosting_routes
+register_hosting_routes(app)
+
 
 @app.get("/")
 def home():
